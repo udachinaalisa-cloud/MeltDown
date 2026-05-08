@@ -1,0 +1,83 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Meltdown Frontend</title>
+  <style>
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; margin: 2rem; }
+    .row { display: flex; gap: 1rem; flex-wrap: wrap; }
+    textarea { width: 480px; max-width: 100%; height: 100px; padding: .75rem; }
+    select, button, input { padding: .6rem .9rem; font-size: 1rem; }
+    button { cursor: pointer; }
+    pre { background: #111; color: #0f0; padding: 1rem; border-radius: .5rem; min-height: 3rem; }
+    .card { border: 1px solid #ddd; border-radius: .75rem; padding: 1rem; max-width: 720px; }
+    .btns { display: flex; gap: .5rem; margin-top: .5rem; }
+  </style>
+</head>
+<body>
+  <h1>Frontend → API (OpenAI)</h1>
+  <div class="card">
+    <div class="row">
+      <textarea id="prompt" placeholder="Write a topic for the meme..."></textarea>
+      <div>
+        <label>
+          Tone
+          <select id="tone">
+            <option value="funny">funny</option>
+            <option value="sarcastic">sarcastic</option>
+            <option value="wholesome">wholesome</option>
+            <option value="dark">dark</option>
+          </select>
+        </label>
+        <div class="btns">
+          <button id="btnHello" type="button">GET /api/hello</button>
+          <button id="btnGen" type="button">Generate Meme</button>
+        </div>
+      </div>
+    </div>
+    <h3>Output</h3>
+    <pre id="out">Click a button to begin…</pre>
+  </div>
+
+  <script>
+    // Change this if your backend runs on a different host/port
+    const API_BASE = "http://localhost:3000";
+    const out = document.getElementById("out");
+    const $ = (sel) => document.querySelector(sel);
+
+    $("#btnHello").addEventListener("click", async () => {
+      out.textContent = "Calling /api/hello...";
+      try {
+        const res = await fetch(`${API_BASE}/api/hello`);
+        const data = await res.json();
+        out.textContent = JSON.stringify(data, null, 2);
+      } catch (e) {
+        out.textContent = "Error: " + e.message;
+        console.error(e);
+      }
+    });
+
+    $("#btnGen").addEventListener("click", async () => {
+      out.textContent = "Generating...";
+      try {
+        const res = await fetch(`${API_BASE}/api/generate`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            prompt: $("#prompt").value || "coding late at night",
+            tone: $("#tone").value || "funny"
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        out.textContent = data.text || JSON.stringify(data, null, 2);
+      } catch (e) {
+        out.textContent = "Error: " + e.message;
+        console.error(e);
+      }
+    });
+  </script>
+</body>
+</html>
